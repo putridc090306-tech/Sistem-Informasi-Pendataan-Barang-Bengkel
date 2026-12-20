@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>BengkelKu - Sistem Stok Barang</title>
+
+    <!-- Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+
+<body class="auth-required">
+
+    <section class="login-screen" id="loginScreen" aria-labelledby="loginTitle">
+        <aside class="auth-showcase" aria-label="Informasi BengkelKu">
+            <div class="auth-showcase-brand">
+                <span class="auth-showcase-icon">🔧</span>
+                <span>BengkelKu <small>INVENTORY</small></span>
+            </div>
+
+            <div class="auth-showcase-copy">
+                <span class="auth-showcase-kicker">KONTROL INVENTARIS LEBIH MUDAH</span>
+                <h2>Fokus merawat kendaraan.<br><span>Stok biar kami bantu pantau.</span></h2>
+                <p>Kelola barang, transaksi, dan kondisi perlengkapan bengkel dalam satu dashboard yang praktis.</p>
+
+                <div class="auth-feature-list">
+                    <span><i>✓</i> Ringkasan stok secara cepat</span>
+                    <span><i>✓</i> Catatan barang masuk dan keluar</span>
+                    <span><i>✓</i> Data tersimpan di perangkat Anda</span>
+                </div>
+            </div>
+
+            <div class="auth-illustration" aria-hidden="true">
+                <div class="auth-orbit orbit-one"></div>
+                <div class="auth-orbit orbit-two"></div>
+                <span class="auth-tool tool-wrench">🔧</span>
+                <span class="auth-tool tool-gear">⚙️</span>
+                <span class="auth-tool tool-box">▣</span>
+                <div class="auth-visual-card">
+                    <span class="visual-card-title">RINGKASAN INVENTARIS</span>
+                    <div class="visual-line"><i></i><b></b></div>
+                    <div class="visual-line short"><i></i><b></b></div>
+                    <div class="visual-line"><i></i><b></b></div>
+                    <div class="visual-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                </div>
+            </div>
+            <span class="auth-showcase-footer">Rapi stoknya, lancar bengkelnya.</span>
+        </aside>
+
+        <form class="login-card" id="loginForm">
+            <div class="brand-icon">🔧</div>
+            <span class="login-eyebrow">BENGKELKU INVENTORY</span>
+            <h1 id="loginTitle">Login Admin</h1>
+            <p id="loginDescription">Masuk untuk mengelola data BengkelKu.</p>
+
+            <div class="login-field" id="authNameGroup" hidden>
+                <label for="authName" id="authNameLabel">Nama Lengkap</label>
+                <input id="authName" name="name" type="text" minlength="2" maxlength="80" autocomplete="name">
+            </div>
+
+            <div class="login-field" id="loginUsernameGroup">
+                <label for="loginUsername" id="loginUsernameLabel">Username</label>
+                <input id="loginUsername" name="username" type="text" minlength="3" maxlength="40" autocomplete="username" required>
+            </div>
+
+            <div class="login-field" id="loginPasswordGroup">
+                <label for="loginPassword" id="loginPasswordLabel">Password</label>
+                <div class="password-input-wrap">
+                    <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+                    <button class="password-toggle" type="button" data-password-toggle="loginPassword" aria-label="Tampilkan password" aria-controls="loginPassword" aria-pressed="false" title="Tampilkan password">
+                        <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                        <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3.2 4.1M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.5 0 2.8-.4 4-1"></path></svg>
+                    </button>
+                </div>
+            </div>
+
+            <p class="login-message" id="loginMessage" role="alert"></p>
+            <button type="submit" class="btn primary-btn" id="loginSubmit">Login</button>
+            <p class="login-mode-switch" id="loginModeSwitch">
+                <span id="loginModePrompt">Belum memiliki akun?</span>
+                <button type="button" id="loginModeToggle">Daftar</button>
+            </p>
+            <p class="login-security-note" id="loginSecurityNote">
+                Akun dan data tersimpan di browser ini, bukan layanan online.
+            </p>
+            <button type="button" class="login-reset-button" id="loginResetButton" hidden>
+                Lupa password?
+            </button>
+        </form>
+    </section>
+
+    <div class="app dashboard-active">
+
+        <!-- ==================================================
+             SIDEBAR
+        ================================================== -->
+
+        <aside class="sidebar" id="primarySidebar">
+
+            <div class="brand">
+
+                <div class="brand-icon">
+                    🔧
+                </div>
+
+                <div>
+                    <strong>BengkelKu</strong>
+                    <small>Sistem Stok Barang</small>
+                </div>
+
+            </div>
+
+
+            <!-- MENU -->
+
+            <nav class="nav">
+
+                <a href="#" class="nav-item active" data-page="dashboard">
+                    <span>⌂</span>
+                    <span>Dashboard</span>
+                </a>
+
+
+                <a href="#" class="nav-item" data-page="barang">
+                    <span>▣</span>
+                    <span>Barang</span>
+                </a>
+
+
+                <a href="#" class="nav-item" data-page="barang-masuk">
+                    <span>↓</span>
+                    <span>Barang Masuk</span>
+                </a>
+
+
+                <a href="#" class="nav-item" data-page="barang-keluar">
+                    <span>↑</span>
+                    <span>Barang Keluar</span>
+                </a>
+
+
+                <a href="#" class="nav-item" data-page="kondisi">
+                    <span>◆</span>
+                    <span>Kondisi Barang</span>
+                </a>
+                <a href="#" class="nav-item" data-page="pengaturan">
+                    <span>⚙</span>
+                    <span>Pengaturan</span>
+                </a>
+
+
+                <a href="#" class="nav-item" data-page="backup">
+                    <span>▤</span>
+                    <span>Backup Data</span>
+                </a>
+
+            </nav>
+
+
+            <div class="sidebar-footer">
+
+                Versi 1.0.0
+                <br>
+
+                <span>Data disimpan di browser</span>
+
+            </div>
+
+        </aside>
+
+
+
+        <!-- ==================================================
+             MAIN
+        ================================================== -->
+
+        <main class="main">
+
+
+            <!-- TOPBAR -->
+
+            <header class="topbar">
+
+                <button
+                    class="menu-button"
+                    id="menuButton"
+                    type="button"
+                    aria-label="Buka atau tutup menu"
+                    aria-controls="primarySidebar"
+                    aria-expanded="true"
+                >
+                    ☰
+                </button>
+
+
+                <input
+                    type="text"
+                    class="search"
+                    aria-label="Cari nama atau kode di halaman ini"
+                    placeholder="Cari nama atau kode..."
+                >
+
+
+                <div class="top-actions">
+
+                    <button type="button"
+                        class="icon-button"
+                        id="themeButton"
+                        title="Light / Dark Mode"
+                    >
+                        ☾
+                    </button>
+
+                    <div class="avatar">
+                        A
+                    </div>
+
+
+                    <span class="admin-name" id="adminName">
+                        Admin
+                    </span>
+                    <button class="btn secondary-btn logout-button" id="logoutButton" type="button">
+                        Logout
+                    </button>
+
+                </div>
+
+            </header>
+
+
+
+            <button
+                type="button"
+                class="sidebar-backdrop"
+                id="sidebarBackdrop"
+                aria-label="Tutup menu"
+            ></button>
+
+
+
+            <!-- ==================================================
+                 CONTENT
+            ================================================== -->
+
+            <div class="content">
+
+
+                <!-- ==================================================
+                     DASHBOARD
+                ================================================== -->
+
+                <section
+                    class="page-section active"
+                    id="page-dashboard"
+                >
+
+                    <div class="page-header">
+
+                        <div>
+
+                            <h1>Dashboard</h1>
+
+                            <div class="breadcrumb">
+                                Beranda › Ringkasan Bengkel
+                            </div>
+
+                        </div>
+
+
+                    </div>
+
+
+
+                    <section class="dashboard-welcome">
+                        <div>
+                            <span class="welcome-kicker">RINGKASAN HARI INI</span>
+                            <h2>Selamat datang kembali, <span id="dashboardAdminName">Admin</span> 👋</h2>
+                            <p>Pantau stok dan aktivitas inventaris bengkel Anda dari satu tempat.</p>
+                            <small id="dashboardDate"></small>
+                        </div>
+                        <div class="dashboard-welcome-visual" aria-hidden="true">
+                            <span class="welcome-visual-icon">▣</span>
+                            <div class="welcome-visual-bars"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                            <span class="welcome-visual-label">STOK · TRANSAKSI · KONDISI</span>
+                        </div>
+                    </section>
+
+                    <!-- METRIC -->
+
+                    <section class="metric-grid">
+
+
+                        <div class="card metric-card">
+                            <div class="metric-card-top">
+                                <div class="metric-label">Total Barang</div>
+                                <span class="metric-icon blue-icon">▣</span>
+                            </div>
+
+                            <div class="metric-value">
+                                0
+                            </div>
+
+                            <div class="trend success-text">
+                                Jenis barang tersimpan
+                            </div>
+
+                        </div>
+
+
+                        <div class="card metric-card">
+                            <div class="metric-card-top">
+                                <div class="metric-label">Transaksi Masuk</div>
+                                <span class="metric-icon green-icon">↓</span>
+                            </div>
+
+                            <div class="metric-value">
+                                0
+                            </div>
+
+                            <div class="trend success-text">
+                                Jumlah catatan transaksi
+                            </div>
+
+                        </div>
+
+
+                        <div class="card metric-card">
+                            <div class="metric-card-top">
+                                <div class="metric-label">Transaksi Keluar</div>
+                                <span class="metric-icon orange-icon">↑</span>
+                            </div>
+
+                            <div class="metric-value">
+                                0
+                            </div>
+
+                            <div class="trend success-text">
+                                Jumlah catatan transaksi
+                            </div>
+
+                        </div>
+
+
+                        <div class="card metric-card">
+                            <div class="metric-card-top">
+                                <div class="metric-label">Stok Menipis</div>
+                                <span class="metric-icon red-icon">!</span>
+                            </div>
+
+                            <div class="metric-value">
+                                0
+                            </div>
+
+                            <div class="trend danger-text">
+                                ↓ Perlu perhatian
+                            </div>
+
+                        </div>
+
+                    </section>
+
+
+
+                    <section class="dashboard-panel-grid">
+                        <div class="card dashboard-panel">
+                            <div class="card-header">
+                                <div>
+                                    <h2>Perlu Perhatian</h2>
+                                    <p class="card-subtitle">Daftar barang dengan stok di bawah batas aman</p>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="stock-list" id="dashboardLowStockList"></div>
+                            </div>
+                        </div>
+
+                        <div class="card dashboard-panel">
+                            <div class="card-header">
+                                <div>
+                                    <h2>Komposisi Barang</h2>
+                                    <p class="card-subtitle">Jumlah jenis barang per kategori</p>
+                                </div>
+                                <span class="dashboard-card-icon">▥</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="category-list" id="dashboardCategoryList"></div>
+                            </div>
+                        </div>
+
+                        <div class="card dashboard-panel dashboard-wide-panel">
+                            <div class="card-header">
+                                <div>
+                                    <h2>Aktivitas Terbaru</h2>
+                                    <p class="card-subtitle">Transaksi masuk dan keluar terakhir</p>
+                                </div>
+                                <span class="dashboard-card-icon">◷</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="dashboard-activity-list" id="dashboardActivityList"></div>
+                            </div>
+                        </div>
+                    </section>
+
+                </section>
+
+
+
+                <!-- ==================================================
+                     BARANG
+                ================================================== -->
+
+                <section
+                    class="page-section"
+                    id="page-barang"
+                >
+
+                    <div class="page-header">
+
+                        <div>
+
+                            <h1>Barang</h1>
+
+                            <div class="breadcrumb">
+                                Beranda › Barang
+                            </div>
+
+                        </div>
+
+
+                             <button type="button"
+                                class="btn primary-btn"
+                                id="addBarangButton">
+                                + Tambah Barang
+                            </button>
+
+                    </div>
+
+
+
+                    <div class="card">
+
+                        <div class="card-header table-header">
+
+                            <h2>
+                                Data Barang
+                            </h2>
+
+
+                            <div class="table-actions">
+
+                                <input
+                                    type="text"
+                                    id="searchBarang"
+                                    placeholder="Cari barang..."
+                                >
+
+
+                                <select id="filterStatus">
+
+                                    <option value="semua">
+                                        Semua status
+                                    </option>
+
+                                    <option value="normal">
+                                        Normal
+                                    </option>
+
+                                    <option value="menipis">
+                                        Menipis
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                        </div>
+
+
+
+                        <div class="table-container">
+
+                            <table class="inventory-table">
+
+                                <thead>
+
+                                    <tr>
+
+                                        <th>No</th>
+                                        <th>Nama Barang</th>
+                                        <th>Kode</th>
+                                        <th>Kategori</th>
+                                        <th>Merek</th>
+                                        <th>Satuan</th>
+                                        <th>Harga</th>
+                                        <th>Stok</th>
+                                        <th>Status</th>
+                                        <th>Aksi</th>
+
+                                    </tr>
+
+                                </thead>
+
+
+                                <tbody id="barangTable">      
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+
+                        <div class="pagination">
+
+                            <span>Menampilkan 0 dari 0 data barang</span>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+
+
+                <!-- ==================================================
+                     BARANG MASUK
+                ================================================== -->
+
+                <section
+                    class="page-section"
+                    id="page-barang-masuk"
+                >
+
+                    <div class="page-header">
+
+                        <div>
+
+                            <h1>Barang Masuk</h1>
+
+                            <div class="breadcrumb">
+                                Beranda › Barang Masuk
+                            </div>
+
+                        </div>
+
+
+                        <button type="button" class="btn primary-btn" id="addBarangMasukButton">
+                            + Tambah Barang Masuk
+                        </button>
+
+                    </div>
+
+
+                    <div class="card">
+
+                        <div class="card-header">
+
+                            <h2>
+                                Riwayat Barang Masuk
+                            </h2>
+
+                        </div>
+
+
+                        <div class="table-container">
+
+                            <table>
+
+                                <thead>
+
+                                    <tr>
+
+                                        <th>No</th>
+                                        <th>Tanggal</th>
+                                        <th>Kode</th>
+                                        <th>Nama Barang</th>
+                                        <th>Jumlah</th>
+                                        <th>Satuan</th>
+                                        <th>Supplier</th>
+
+                                    </tr>
+
+                                </thead>
+
+
+                                <tbody id="barangMasukTable"></tbody>
+
+                            </table>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+
+
+                <!-- ==================================================
+                     BARANG KELUAR
+                ================================================== -->
+
+                <section
+                    class="page-section"
+                    id="page-barang-keluar"
+                >
+
+                    <div class="page-header">
+
+                        <div>
+
+                            <h1>Barang Keluar</h1>
+
+                            <div class="breadcrumb">
+                                Beranda › Barang Keluar
+                            </div>
+
+                        </div>
+
+
+                        <button type="button" class="btn primary-btn" id="addBarangKeluarButton">
+                            + Tambah Barang Keluar
+                        </button>
+
+                    </div>
+
+
+                    <div class="card">
+
+                        <div class="card-header">
+
+                            <h2>
+                                Riwayat Barang Keluar
+                            </h2>
+
+                        </div>
+
+
+                        <div class="table-container">
+
+                            <table>
+
+                                <thead>
+
+                                    <tr>
+
+                                        <th>No</th>
+                                        <th>Tanggal</th>
+                                        <th>Kode</th>
+                                        <th>Nama Barang</th>
+                                        <th>Jumlah</th>
+                                        <th>Satuan</th>
+                                        <th>Keterangan</th>
+
+                                    </tr>
+
+                                </thead>
+
+
+                                <tbody id="barangKeluarTable"></tbody>
+
+                            </table>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+
+
+                <!-- ==================================================
+                     KONDISI BARANG
+                ================================================== -->
+
+                <section
+                    class="page-section"
+                    id="page-kondisi"
+                >
+
+                    <div class="page-header">
+
+                        <div>
+
+                            <h1>Kondisi Barang</h1>
+
+                            <div class="breadcrumb">
+                                Beranda › Kondisi Barang
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="metric-grid condition-metrics">
+                        <div class="card metric-card">
+                            <div class="metric-label">
+                                Kondisi Baik · jenis barang
+                            </div>
+
+                            <div class="metric-value">
+                                0
+                            </div>
+
+                            <span class="badge success-badge">
+                                Baik
+                            </span>
+
+                        </div>
+                        <div class="card metric-card">
+                            <div class="metric-label">
+                                Rusak Ringan · jenis barang
+                            </div>
+
+                            <div class="metric-value">
+                                0
+                            </div>
+
+                            <span class="badge warning">
+                                Perlu Pemeriksaan
+                            </span>
+
+                        </div>
+                        <div class="card metric-card">
+                            <div class="metric-label">
+                                Rusak · jenis barang
+                            </div>
+
+                            <div class="metric-value">
+                                0
+                            </div>
+
+                            <span class="badge danger">
+                                Rusak
+                            </span>
+                        </div>
+                        <div class="card metric-card">
+                            <div class="metric-label">
+                                Bermasalah · jenis barang
+                            </div>
+
+                            <div class="metric-value">
+                                0
+                            </div>
+
+                            <span class="badge warning">
+                                Perlu Ditangani
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Kondisi per Barang</h2>
+                        </div>
+                        <div class="table-container">
+                            <table class="condition-table">
+                                <thead>
+                                    <tr>
+                                        <th>Kode</th>
+                                        <th>Nama Barang</th>
+                                        <th>Stok</th>
+                                        <th>Kondisi</th>
+                                        <th>Catatan Masalah</th>
+                                        <th>Terakhir Diperbarui</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="kondisiTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </section>
+                <!-- ==================================================
+                     PENGATURAN
+                ================================================== -->
+
+                <section
+                    class="page-section"
+                    id="page-pengaturan"
+                >
+
+                    <div class="page-header">
+
+                        <div>
+
+                            <h1>Pengaturan</h1>
+
+                            <div class="breadcrumb">
+                                Beranda › Pengaturan
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="card">
+
+                        <div class="card-header">
+
+                            <h2>Pengaturan Akun Admin</h2>
+
+                        </div>
+
+
+                        <form class="card-body" id="adminSettingsForm">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="settingsUsername">Username Admin</label>
+                                    <input
+                                        type="text"
+                                        id="settingsUsername"
+                                        minlength="3"
+                                        maxlength="40"
+                                        required
+                                    >
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="settingsName">Nama Admin</label>
+                                    <input
+                                        type="text"
+                                        id="settingsName"
+                                        minlength="2"
+                                        maxlength="80"
+                                        autocomplete="name"
+                                        required
+                                    >
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="settingsPassword">Password Baru</label>
+                                    <div class="password-input-wrap">
+                                        <input
+                                            type="password"
+                                            id="settingsPassword"
+                                            minlength="8"
+                                            autocomplete="new-password"
+                                            placeholder="Kosongkan jika tidak diubah"
+                                        >
+                                        <button class="password-toggle" type="button" data-password-toggle="settingsPassword" aria-label="Tampilkan password" aria-controls="settingsPassword" aria-pressed="false" title="Tampilkan password">
+                                            <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                                            <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3.2 4.1M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.5 0 2.8-.4 4-1"></path></svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="button-group">
+                                <button class="btn primary-btn" type="submit">Simpan Akun Admin</button>
+                            </div>
+                        </form>
+
+                    </div>
+
+                </section>
+
+
+
+                <!-- ==================================================
+                     BACKUP
+                ================================================== -->
+
+                <section
+                    class="page-section"
+                    id="page-backup"
+                >
+
+                    <div class="page-header">
+
+                        <div>
+
+                            <h1>Backup Data</h1>
+
+                            <div class="breadcrumb">
+                                Beranda › Backup Data
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="card backup-card">
+
+                        <div class="backup-icon">
+                            💾
+                        </div>
+
+
+                        <h2>
+                            Backup Database
+                        </h2>
+
+
+                        <p>
+                            Buat salinan data sistem secara berkala
+                            untuk menjaga keamanan data anda.
+                        </p>
+
+
+        
+
+                        <div class="button-group" style="justify-content:center;">
+                            <button type="button" class="btn primary-btn" id="backupButton">
+                                ⬇ Unduh Backup
+                            </button>
+                            <button type="button" class="btn secondary-btn" id="restoreButton">
+                                Pulihkan Backup
+                            </button>
+                            <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+                        </div>
+
+                    </div>
+
+                </section>
+
+
+            </div>
+
+        </main>
+
+    </div>
+
+
+
+    <!-- =====================================================
+     MODAL FORM CRUD BARANG
+===================================================== -->
+
+<div class="modal-overlay" id="barangModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+
+    <div class="modal">
+
+        <div class="modal-header">
+
+            <div>
+                <h2 id="modalTitle">Tambah Barang</h2>
+                <p>Kelola data barang bengkel</p>
+            </div>
+
+            <button
+                type="button"
+                class="modal-close"
+                id="closeModal"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <form id="barangForm">
+
+            <input
+                type="hidden"
+                id="editIndex"
+            >
+
+
+            <div class="form-grid">
+
+                <!-- Nama -->
+
+                <div class="form-group">
+
+                    <label for="namaBarang">
+                        Nama Barang
+                    </label>
+
+                    <input
+                        type="text"
+                        id="namaBarang"
+                        placeholder="Contoh: Oli Mesin 10W-40"
+                        required
+                    >
+
+                </div>
+
+
+                <!-- Kategori -->
+
+                <div class="form-group">
+
+                    <label for="kategoriBarang">
+                        Kategori
+                    </label>
+
+                    <select
+                        id="kategoriBarang"
+                        required
+                    >
+
+                        <option value="">
+                            Pilih kategori
+                        </option>
+
+                        <option value="Pelumas">
+                            Pelumas
+                        </option>
+
+                        <option value="Suku Cadang">
+                            Suku Cadang
+                        </option>
+
+                        <option value="Kelistrikan">
+                            Kelistrikan
+                        </option>
+
+                        <option value="Peralatan">
+                            Peralatan
+                        </option>
+
+                        <option value="Lainnya">
+                            Lainnya
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <!-- Kode -->
+
+                <div class="form-group">
+
+                    <label for="kodeBarang">
+                        Kode Barang
+                    </label>
+
+                    <input
+                        type="text"
+                        id="kodeBarang"
+                        placeholder="Pilih kategori untuk membuat kode"
+                        readonly
+                        required
+                    >
+
+                </div>
+
+                <div class="form-group">
+                    <label for="merekBarang">Merek</label>
+                    <input
+                        type="text"
+                        id="merekBarang"
+                        maxlength="60"
+                        placeholder="Contoh: Honda"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="satuanBarang">Satuan</label>
+                    <input
+                        type="text"
+                        id="satuanBarang"
+                        maxlength="20"
+                        pattern=".*[A-Za-z].*"
+                        title="Satuan harus berupa teks, seperti pcs, liter, atau set."
+                        placeholder="Contoh: pcs, liter, set"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="hargaBarang">Harga (Rp)</label>
+                    <input
+                        type="number"
+                        id="hargaBarang"
+                        min="0"
+                        step="1"
+                        placeholder="0"
+                        required
+                    >
+                </div>
+
+            </div>
+
+
+            <div class="modal-footer">
+
+                <button
+                    type="button"
+                    class="btn secondary-btn"
+                    id="cancelModal"
+                >
+                    Batal
+                </button>
+
+
+                <button
+                    type="submit"
+                    class="btn primary-btn"
+                >
+                    Simpan Data
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<div class="modal-overlay" id="transaksiModal" role="dialog" aria-modal="true" aria-labelledby="transaksiModalTitle">
+    <div class="modal">
+        <div class="modal-header">
+            <div>
+                <h2 id="transaksiModalTitle">Tambah Transaksi</h2>
+            </div>
+            <button type="button" class="modal-close" id="closeTransaksiModal">×</button>
+        </div>
+        <form id="transaksiForm">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="transaksiBarang">Barang</label>
+                    <select id="transaksiBarang" required></select>
+                </div>
+                <div class="form-group">
+                    <label for="transaksiJumlah">Jumlah</label>
+                    <input type="number" id="transaksiJumlah" min="1" step="1" required>
+                </div>
+                <div class="form-group" id="transaksiCatatanGroup">
+                    <label id="transaksiCatatanLabel" for="transaksiCatatan">Supplier</label>
+                    <input type="text" id="transaksiCatatan" maxlength="100" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn secondary-btn" id="cancelTransaksiModal">Batal</button>
+                <button type="submit" class="btn primary-btn">Simpan Transaksi</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<!-- =====================================================
+     MODAL DETAIL BARANG
+===================================================== -->
+
+<div class="modal-overlay" id="detailModal" role="dialog" aria-modal="true" aria-label="Detail barang">
+
+    <div class="modal detail-modal">
+
+        <div class="modal-header">
+
+            <div>
+
+                <h2>Detail Barang</h2>
+
+                <p>Informasi lengkap barang</p>
+
+            </div>
+
+            <button
+                type="button"
+                class="modal-close"
+                id="closeDetail"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <div class="detail-content">
+
+            <div class="detail-row">
+                <span>Nama Barang</span>
+                <strong id="detailNama">-</strong>
+            </div>
+
+
+            <div class="detail-row">
+                <span>Kode Barang</span>
+                <strong id="detailKode">-</strong>
+            </div>
+
+
+            <div class="detail-row">
+                <span>Kategori</span>
+                <strong id="detailKategori">-</strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Merek</span>
+                <strong id="detailMerek">-</strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Satuan</span>
+                <strong id="detailSatuan">-</strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Harga</span>
+                <strong id="detailHarga">-</strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Stok</span>
+                <strong id="detailStok">-</strong>
+            </div>
+
+
+            <div class="detail-row">
+                <span>Status</span>
+                <strong id="detailStatus">-</strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Kondisi</span>
+                <strong id="detailKondisi">-</strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Catatan Kondisi</span>
+                <strong id="detailCatatanKondisi">-</strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Kondisi Diperbarui</span>
+                <strong id="detailKondisiDiperbarui">-</strong>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script src="script.js"></script>
+</body>
+
+</html>
