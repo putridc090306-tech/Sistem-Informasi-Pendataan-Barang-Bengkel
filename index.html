@@ -172,7 +172,7 @@
                 Versi 1.0.0
                 <br>
 
-                <span>Data disimpan di browser</span>
+                <span>Data disimpan di Supabase</span>
 
             </div>
 
@@ -816,10 +816,10 @@
                         <form class="card-body" id="adminSettingsForm">
                             <div class="form-grid">
                                 <div class="form-group">
-                                    <label for="settingsUsername">Username Admin</label>
+                                    <label for="settingsUsername">Email Admin</label>
                                     <input
                                         type="text"
-                                        id="settingsUsername"
+                                        id="settingsUsername" readonly
                                         minlength="3"
                                         maxlength="40"
                                         required
@@ -1241,6 +1241,7 @@
 </div>
 
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="script.js"></script>
 </body>
 
