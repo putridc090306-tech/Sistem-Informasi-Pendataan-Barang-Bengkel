@@ -1,9 +1,10 @@
-/* BENGKELKU - CRUD BARANG + NAVIGASI + LOCAL STORAGE (kode barang otomatis) */
+/* BENGKELKU - versi SUPABASE (data tersimpan di database online) */
 
-const STORAGE_KEY = "bengkelku_barang";
-const TRANSACTION_STORAGE_KEY = "bengkelku_transaksi";
-const ADMIN_ACCOUNT_KEY = "bengkelku_admin_account";
-const ADMIN_SESSION_KEY = "bengkelku_admin_session";
+/* ====== ISI DUA BARIS INI DENGAN DATA DARI SUPABASE ====== */
+const SUPABASE_URL = "https://etuipjlnwfdagqvxrbdp.supabase.co/rest/v1/";
+const SUPABASE_KEY = "sb_publishable_A36znFppg5ZXPXtWYdxZ5A_Ox-SjUcM";
+/* ========================================================= */
+
 const KONDISI_VALID = ["Baik", "Rusak Ringan", "Rusak", "Bermasalah"];
 
 /* Prefix kode otomatis per kategori */
@@ -36,49 +37,68 @@ function normalizeBarang(barang) {
     });
 }
 
+/* SAMBUNGAN KE SUPABASE */
+const supabaseSiap = !SUPABASE_URL.startsWith("GANTI") && !SUPABASE_KEY.startsWith("GANTI") &&
+    window.supabase && typeof window.supabase.createClient === "function";
+const db = supabaseSiap ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
 let barangData = [];
-try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (Array.isArray(saved)) barangData = saved;
-} catch (error) {
-    console.error("Data barang tersimpan tidak dapat dibaca.", error);
-    barangData = [];
+let transactionData = [];
+let currentUser = null;
+
+function fromDbBarang(row) {
+    return normalizeBarang({
+        nama: row.nama_barang,
+        kode: row.id_barang,
+        kategori: row.kategori,
+        merek: row.merek,
+        satuan: row.satuan,
+        harga: row.harga,
+        stok: row.stok_barang,
+        kondisi: row.kondisi,
+        catatanKondisi: row.catatan_kondisi || "",
+        kondisiDiperbaruiAt: row.kondisi_diperbarui || "",
+        riwayatKondisi: []
+    });
 }
 
-function saveData() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(barangData));
-}
+async function loadAllData() {
+    const [barang, masuk, keluar] = await Promise.all([
+        db.from("barang").select("*").order("id_barang"),
+        db.from("barang_masuk").select("*").order("tanggal", { ascending: false }),
+        db.from("barang_keluar").select("*").order("tanggal", { ascending: false })
+    ]);
+    const error = barang.error || masuk.error || keluar.error;
+    if (error) throw new Error(error.message);
 
-function saveTransactions() {
-    localStorage.setItem(TRANSACTION_STORAGE_KEY, JSON.stringify(transactionData));
-}
+    barangData = barang.data.map(fromDbBarang);
+    const lookup = new Map(barangData.map((item) => [item.kode, item]));
 
-if (localStorage.getItem(STORAGE_KEY) === null) {
-    barangData = [
-        { nama: "Oli Mesin 10W-40", kode: "OL-001", kategori: "Pelumas", merek: "Shell", satuan: "liter", harga: 85000, stok: 2 },
-        { nama: "Filter Oli", kode: "SC-001", kategori: "Suku Cadang", merek: "Honda", satuan: "pcs", harga: 35000, stok: 15 },
-        { nama: "Kampas Rem", kode: "SC-002", kategori: "Suku Cadang", merek: "Federal", satuan: "set", harga: 65000, stok: 5 },
-        { nama: "Aki 12V", kode: "KL-001", kategori: "Kelistrikan", merek: "Yuasa", satuan: "pcs", harga: 450000, stok: 7 }
-    ];
-    saveData();
-}
-
-barangData = barangData.map(normalizeBarang);
-saveData();
-
-function loadTransactions() {
-    try {
-        const saved = JSON.parse(localStorage.getItem(TRANSACTION_STORAGE_KEY));
-        return Array.isArray(saved) ? saved : [];
-    } catch (error) {
-        console.error("Riwayat transaksi tersimpan tidak dapat dibaca.", error);
-        return [];
+    function toTransactions(tipe, rows, jumlahKey, catatanKey) {
+        return rows.map(function (row) {
+            const item = lookup.get(row.id_barang);
+            return {
+                tipe: tipe,
+                tanggal: row.tanggal,
+                kode: row.id_barang,
+                nama: item ? item.nama : row.id_barang,
+                satuan: item ? item.satuan : "pcs",
+                jumlah: row[jumlahKey],
+                catatan: row[catatanKey] || ""
+            };
+        });
     }
+
+    transactionData = toTransactions("masuk", masuk.data, "jumlah_masuk", "supplier")
+        .concat(toTransactions("keluar", keluar.data, "jumlah_keluar", "keterangan"))
+        .sort((a, b) => Date.parse(b.tanggal) - Date.parse(a.tanggal));
+
+    renderBarang();
+    renderTransactions();
+    renderKondisi();
+    updateDashboard();
 }
 
-let transactionData = loadTransactions();
-
-/* ELEMENT */
 const navItems = document.querySelectorAll(".nav-item");
 const pageSections = document.querySelectorAll(".page-section");
 const sidebar = document.querySelector(".sidebar");
@@ -120,24 +140,7 @@ const settingsPassword = $("settingsPassword");
 const appShell = document.querySelector(".app");
 const sidebarBackdrop = $("sidebarBackdrop");
 
-/* AKUN ADMIN */
-function loadAdminAccount() {
-    try {
-        const account = JSON.parse(localStorage.getItem(ADMIN_ACCOUNT_KEY));
-        if (account && typeof account.username === "string" &&
-            typeof account.salt === "string" && typeof account.passwordHash === "string") {
-            return account;
-        }
-    } catch (error) {
-        console.error("Akun admin tersimpan tidak dapat dibaca.", error);
-    }
-    return null;
-}
-
-let adminAccount = loadAdminAccount();
-let accountResetMode = false;
-let accountRegisterMode = false;
-
+/* AKUN ADMIN (Supabase Auth) */
 function resetPasswordVisibility() {
     document.querySelectorAll(".password-toggle").forEach(function (button) {
         const passwordInput = $(button.dataset.passwordToggle);
@@ -164,157 +167,87 @@ document.querySelectorAll(".password-toggle").forEach(function (button) {
     });
 });
 
-function renderAdminSettings() {
-    if (!adminAccount) return;
-    settingsUsername.value = adminAccount.username;
-    settingsName.value = adminAccount.name || adminAccount.username;
-    settingsPassword.value = "";
-    resetPasswordVisibility();
+function displayName(user) {
+    const meta = user && user.user_metadata && user.user_metadata.name;
+    if (meta) return meta;
+    return user && user.email ? user.email.split("@")[0] : "Admin";
 }
 
-function renderLoginForm() {
-    const setupMode = !adminAccount;
-    const registrationMode = setupMode && accountRegisterMode;
-    const resetMode = accountResetMode && !setupMode;
-    resetPasswordVisibility();
-
-    $("loginTitle").textContent = registrationMode ? "Daftar Admin" : resetMode ? "Atur Ulang Password" : "Login Admin";
-    $("loginDescription").textContent = registrationMode
-        ? "Daftarkan nama, username, dan password untuk mulai mengelola inventaris."
-        : resetMode
-            ? "Masukkan nama dan username akun untuk membuat password baru."
-            : "Masuk untuk mengelola data BengkelKu.";
-    $("loginSubmit").textContent = registrationMode ? "Daftar dan Masuk" : resetMode ? "Simpan Password Baru" : "Masuk";
-
-    loginResetButton.hidden = setupMode;
-    loginResetButton.textContent = resetMode ? "Kembali ke Login" : "Lupa password?";
-    loginModeSwitch.hidden = !setupMode;
-    $("loginModePrompt").textContent = registrationMode ? "Sudah memiliki akun?" : "Belum memiliki akun?";
-    loginModeToggle.textContent = registrationMode ? "Masuk" : "Daftar";
-    loginUsername.type = "text";
-    loginUsername.minLength = 3;
-    loginUsername.maxLength = 40;
-    loginUsername.autocomplete = "username";
-    $("loginUsernameLabel").textContent = "Username";
-    authNameGroup.hidden = !registrationMode && !resetMode;
-    authName.required = registrationMode || resetMode;
-    $("authNameLabel").textContent = resetMode ? "Nama yang didaftarkan" : "Nama Lengkap";
-    loginPassword.autocomplete = registrationMode || resetMode ? "new-password" : "current-password";
-    $("loginPasswordLabel").textContent = "Password";
-    $("loginSecurityNote").textContent = resetMode
-        ? "Nama dan username hanya dicocokkan di browser ini. Pemulihan akun yang aman memerlukan server."
-        : "Akun dan data tersimpan di browser ini, bukan layanan online.";
-    loginMessage.textContent = "";
-}
-
-function passwordToBytes(hex) {
-    const bytes = new Uint8Array(hex.length / 2);
-    for (let i = 0; i < bytes.length; i++) {
-        bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-    }
-    return bytes;
-}
-
-function bytesToHex(bytes) {
-    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-function createSalt() {
-    return bytesToHex(window.crypto.getRandomValues(new Uint8Array(16)));
-}
-
-async function hashAdminPassword(password, salt) {
-    if (!window.crypto || !window.crypto.subtle) {
-        throw new Error("Browser ini tidak mendukung penyimpanan password yang aman.");
-    }
-    const key = await window.crypto.subtle.importKey(
-        "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]
-    );
-    const hash = await window.crypto.subtle.deriveBits(
-        { name: "PBKDF2", salt: passwordToBytes(salt), iterations: 100000, hash: "SHA-256" },
-        key, 256
-    );
-    return bytesToHex(new Uint8Array(hash));
-}
-
-function showAdminSession(username) {
-    const name = adminAccount && adminAccount.name ? adminAccount.name : username;
+function showAdminSession() {
+    const name = displayName(currentUser);
     adminName.textContent = name;
     avatar.textContent = name.trim().slice(0, 1).toUpperCase();
     $("dashboardAdminName").textContent = name;
 }
 
+function renderAdminSettings() {
+    if (!currentUser) return;
+    settingsUsername.value = currentUser.email || "";
+    settingsUsername.readOnly = true;
+    settingsName.value = displayName(currentUser);
+    settingsPassword.value = "";
+    resetPasswordVisibility();
+}
+
+function renderLoginForm() {
+    resetPasswordVisibility();
+    $("loginTitle").textContent = "Login Admin";
+    $("loginDescription").textContent = "Masuk dengan email admin untuk mengelola data BengkelKu.";
+    $("loginSubmit").textContent = "Masuk";
+    loginResetButton.hidden = true;
+    loginModeSwitch.hidden = true;
+    authNameGroup.hidden = true;
+    authName.required = false;
+    loginUsername.type = "email";
+    loginUsername.removeAttribute("minlength");
+    loginUsername.maxLength = 120;
+    loginUsername.autocomplete = "email";
+    $("loginUsernameLabel").textContent = "Email";
+    loginPassword.autocomplete = "current-password";
+    $("loginSecurityNote").textContent = "Data tersimpan di database Supabase dan hanya dapat diakses setelah login.";
+    loginMessage.textContent = "";
+}
+
+async function enterApp(user) {
+    currentUser = user;
+    showAdminSession();
+    renderAdminSettings();
+    document.body.classList.remove("auth-required");
+    try {
+        await loadAllData();
+    } catch (error) {
+        showToast("Data gagal dimuat: " + error.message, "error");
+    }
+}
+
 loginForm.addEventListener("submit", async function (event) {
     event.preventDefault();
 
-    const username = loginUsername.value.trim().toLowerCase();
-    const name = authName.value.trim();
-    const password = loginPassword.value;
-    const setupMode = !adminAccount;
-    const registrationMode = setupMode && accountRegisterMode;
-    const resetMode = accountResetMode && !setupMode;
+    if (!db) {
+        loginMessage.textContent = "Sambungan Supabase belum diatur. Isi SUPABASE_URL dan SUPABASE_KEY di script.js.";
+        return;
+    }
 
-    if (setupMode && !registrationMode) {
-        loginMessage.textContent = "Belum ada akun admin. Silakan daftar terlebih dahulu.";
+    const email = loginUsername.value.trim();
+    const password = loginPassword.value;
+    if (!email || !password) {
+        loginMessage.textContent = "Email dan password harus diisi.";
         return;
     }
-    if (!resetMode && (username.length < 3 || username.length > 40)) {
-        loginMessage.textContent = "Username harus berisi 3 sampai 40 karakter.";
-        return;
-    }
-    if ((registrationMode || resetMode) && (name.length < 2 || name.length > 80)) {
-        loginMessage.textContent = "Nama harus berisi 2 sampai 80 karakter.";
-        return;
-    }
-    if (password.length < 8) {
-        loginMessage.textContent = "Password minimal 8 karakter.";
-        return;
-    }
+
     const submitButton = $("loginSubmit");
     submitButton.disabled = true;
     loginMessage.textContent = "";
 
     try {
-        if (registrationMode) {
-            const salt = createSalt();
-            const newAccount = {
-                name: name,
-                username: username,
-                salt: salt,
-                passwordHash: await hashAdminPassword(password, salt)
-            };
-            localStorage.setItem(ADMIN_ACCOUNT_KEY, JSON.stringify(newAccount));
-            adminAccount = newAccount;
-            accountRegisterMode = false;
-            accountResetMode = false;
-        } else if (resetMode) {
-            const registeredName = String(adminAccount.name || adminAccount.username).trim().toLowerCase();
-            if (username !== adminAccount.username || name.toLowerCase() !== registeredName) {
-                loginMessage.textContent = "Nama atau username tidak cocok dengan akun yang terdaftar.";
-                return;
-            }
-            const salt = createSalt();
-            const updatedAccount = Object.assign({}, adminAccount, {
-                salt: salt,
-                passwordHash: await hashAdminPassword(password, salt)
-            });
-            localStorage.setItem(ADMIN_ACCOUNT_KEY, JSON.stringify(updatedAccount));
-            adminAccount = updatedAccount;
-            accountResetMode = false;
-        } else {
-            const submittedHash = await hashAdminPassword(password, adminAccount.salt);
-            if (username !== adminAccount.username || submittedHash !== adminAccount.passwordHash) {
-                loginMessage.textContent = "Username atau password salah.";
-                return;
-            }
+        const result = await db.auth.signInWithPassword({ email: email, password: password });
+        if (result.error) {
+            loginMessage.textContent = "Email atau password salah.";
+            return;
         }
-
-        sessionStorage.setItem(ADMIN_SESSION_KEY, adminAccount.username);
-        showAdminSession(adminAccount.username);
-        renderAdminSettings();
-        document.body.classList.remove("auth-required");
         loginForm.reset();
         renderLoginForm();
+        await enterApp(result.data.user);
     } catch (error) {
         loginMessage.textContent = error.message || "Login gagal. Silakan coba lagi.";
     } finally {
@@ -322,33 +255,12 @@ loginForm.addEventListener("submit", async function (event) {
     }
 });
 
-loginResetButton.addEventListener("click", function () {
-    accountResetMode = !accountResetMode;
-    accountRegisterMode = false;
-    loginForm.reset();
-    renderLoginForm();
-    if (accountResetMode) loginUsername.focus({ preventScroll: true });
-});
-
-loginModeToggle.addEventListener("click", function () {
-    accountRegisterMode = !accountRegisterMode;
-    accountResetMode = false;
-    loginForm.reset();
-    renderLoginForm();
-    loginUsername.focus({ preventScroll: true });
-});
-
 adminSettingsForm.addEventListener("submit", async function (event) {
     event.preventDefault();
 
-    const username = settingsUsername.value.trim().toLowerCase();
     const name = settingsName.value.trim();
     const password = settingsPassword.value;
 
-    if (username.length < 3 || username.length > 40) {
-        showToast("Username harus berisi 3 sampai 40 karakter.", "error");
-        return;
-    }
     if (name.length < 2 || name.length > 80) {
         showToast("Nama admin harus berisi 2 sampai 80 karakter.", "error");
         return;
@@ -362,18 +274,13 @@ adminSettingsForm.addEventListener("submit", async function (event) {
     saveButton.disabled = true;
 
     try {
-        const updatedAccount = Object.assign({}, adminAccount, { username: username, name: name });
+        const payload = { data: { name: name } };
+        if (password) payload.password = password;
+        const result = await db.auth.updateUser(payload);
+        if (result.error) throw new Error(result.error.message);
 
-        if (password) {
-            const salt = createSalt();
-            updatedAccount.salt = salt;
-            updatedAccount.passwordHash = await hashAdminPassword(password, salt);
-        }
-
-        localStorage.setItem(ADMIN_ACCOUNT_KEY, JSON.stringify(updatedAccount));
-        sessionStorage.setItem(ADMIN_SESSION_KEY, updatedAccount.username);
-        adminAccount = updatedAccount;
-        showAdminSession(updatedAccount.username);
+        currentUser = result.data.user;
+        showAdminSession();
         renderAdminSettings();
         showToast("Akun admin berhasil diperbarui.");
     } catch (error) {
@@ -383,23 +290,27 @@ adminSettingsForm.addEventListener("submit", async function (event) {
     }
 });
 
-$("logoutButton").addEventListener("click", function () {
-    sessionStorage.removeItem(ADMIN_SESSION_KEY);
-    accountResetMode = false;
-    accountRegisterMode = false;
+$("logoutButton").addEventListener("click", async function () {
+    if (db) await db.auth.signOut();
+    currentUser = null;
+    barangData = [];
+    transactionData = [];
+    renderBarang();
+    renderTransactions();
+    renderKondisi();
+    updateDashboard();
     loginForm.reset();
     renderLoginForm();
     document.body.classList.add("auth-required");
     loginUsername.focus();
 });
 
-if (adminAccount && sessionStorage.getItem(ADMIN_SESSION_KEY) === adminAccount.username) {
-    showAdminSession(adminAccount.username);
-    renderAdminSettings();
-    document.body.classList.remove("auth-required");
-} else {
-    document.body.classList.add("auth-required");
-    renderLoginForm();
+document.body.classList.add("auth-required");
+renderLoginForm();
+if (db) {
+    db.auth.getSession().then(function (result) {
+        if (result.data && result.data.session) enterApp(result.data.session.user);
+    });
 }
 
 /* HELPER */
@@ -543,7 +454,7 @@ function openEditModal(index) {
     $("modalTitle").textContent = "Edit Barang";
     $("namaBarang").value = barang.nama;
     $("kodeBarang").value = barang.kode;
-    $("kodeBarang").readOnly = false;
+    $("kodeBarang").readOnly = true;
     $("kategoriBarang").value = barang.kategori;
     $("merekBarang").value = barang.merek;
     $("satuanBarang").value = barang.satuan;
@@ -555,7 +466,7 @@ function closeBarangModal() {
     modal.classList.remove("show");
 }
 
-barangForm.addEventListener("submit", function (event) {
+barangForm.addEventListener("submit", async function (event) {
     event.preventDefault();
 
     const nama = $("namaBarang").value.trim();
@@ -565,9 +476,7 @@ barangForm.addEventListener("submit", function (event) {
     const satuan = $("satuanBarang").value.trim();
     const harga = Number($("hargaBarang").value);
     const editIndex = $("editIndex").value;
-
     const dataSebelumnya = editIndex !== "" ? barangData[Number(editIndex)] : null;
-    const stok = dataSebelumnya ? Number(dataSebelumnya.stok) : 0;
 
     if (!nama || !kode || !kategori || !merek || !satuan) {
         showToast("Semua data harus diisi.", "error");
@@ -575,10 +484,6 @@ barangForm.addEventListener("submit", function (event) {
     }
     if (!/[A-Za-z]/.test(satuan)) {
         showToast("Satuan harus berupa teks, seperti pcs, liter, atau set.", "error");
-        return;
-    }
-    if (!Number.isInteger(stok) || stok < 0) {
-        showToast("Jumlah stok tidak valid.", "error");
         return;
     }
     if (!Number.isInteger(harga) || harga < 0) {
@@ -589,55 +494,31 @@ barangForm.addEventListener("submit", function (event) {
     const kodeSudahAda = barangData.some(function (barang, index) {
         return barang.kode.toLowerCase() === kode.toLowerCase() && String(index) !== editIndex;
     });
-
     if (kodeSudahAda) {
         showToast("Kode barang sudah digunakan.", "error");
         return;
     }
 
-    const dataBaru = {
-        nama: nama,
-        kode: kode.toUpperCase(),
-        kategori: kategori,
-        merek: merek,
-        satuan: satuan,
-        harga: harga,
-        stok: stok,
-        kondisi: dataSebelumnya ? getKondisi(dataSebelumnya) : "Baik",
-        catatanKondisi: dataSebelumnya ? dataSebelumnya.catatanKondisi || "" : "",
-        kondisiDiperbaruiAt: dataSebelumnya ? dataSebelumnya.kondisiDiperbaruiAt || "" : "",
-        riwayatKondisi: dataSebelumnya && Array.isArray(dataSebelumnya.riwayatKondisi)
-            ? dataSebelumnya.riwayatKondisi
-            : []
-    };
+    const row = { nama_barang: nama, kategori: kategori, merek: merek, satuan: satuan, harga: harga };
+    const submitButton = barangForm.querySelector("button[type='submit']");
+    if (submitButton) submitButton.disabled = true;
 
-    if (editIndex !== "") {
-        const kodeLama = dataSebelumnya.kode;
-        barangData[Number(editIndex)] = dataBaru;
-
-        /* Samakan kode dan nama di riwayat transaksi */
-        if (kodeLama !== dataBaru.kode || dataSebelumnya.nama !== dataBaru.nama) {
-            transactionData.forEach(function (transaction) {
-                if (transaction.kode === kodeLama) {
-                    transaction.kode = dataBaru.kode;
-                    transaction.nama = dataBaru.nama;
-                }
-            });
-            saveTransactions();
-            renderTransactions();
-        }
-
-        showToast("Data barang berhasil diperbarui.");
+    let result;
+    if (dataSebelumnya) {
+        result = await db.from("barang").update(row).eq("id_barang", dataSebelumnya.kode);
     } else {
-        barangData.push(dataBaru);
-        showToast("Data barang berhasil ditambahkan.");
+        result = await db.from("barang").insert(Object.assign({ id_barang: kode.toUpperCase(), stok_barang: 0 }, row));
+    }
+    if (submitButton) submitButton.disabled = false;
+
+    if (result.error) {
+        showToast(result.error.message, "error");
+        return;
     }
 
-    saveData();
-    renderBarang();
-    renderKondisi();
+    await loadAllData();
     closeBarangModal();
-    updateDashboard();
+    showToast(dataSebelumnya ? "Data barang berhasil diperbarui." : "Data barang berhasil ditambahkan.");
 });
 
 /* DETAIL BARANG */
@@ -661,16 +542,21 @@ function openDetail(index) {
 }
 
 /* HAPUS */
-function deleteBarang(index) {
+async function deleteBarang(index) {
     const barang = barangData[index];
     if (!barang) return;
     if (!confirm(`Hapus barang "${barang.nama}"?`)) return;
 
-    barangData.splice(index, 1);
-    saveData();
-    renderBarang();
-    renderKondisi();
-    updateDashboard();
+    const result = await db.from("barang").delete().eq("id_barang", barang.kode);
+    if (result.error) {
+        const pesan = result.error.code === "23503"
+            ? "Barang tidak bisa dihapus karena sudah memiliki riwayat transaksi."
+            : result.error.message;
+        showToast(pesan, "error");
+        return;
+    }
+
+    await loadAllData();
     showToast("Data barang berhasil dihapus.");
 }
 
@@ -802,7 +688,7 @@ function closeTransactionModal() {
     transaksiModal.classList.remove("show");
 }
 
-transaksiForm.addEventListener("submit", function (event) {
+transaksiForm.addEventListener("submit", async function (event) {
     event.preventDefault();
 
     const barang = barangData.find((item) => item.kode === transaksiBarang.value);
@@ -818,26 +704,26 @@ transaksiForm.addEventListener("submit", function (event) {
         return;
     }
 
-    barang.stok = Number(barang.stok) + (activeTransactionType === "masuk" ? jumlah : -jumlah);
+    const submitButton = transaksiForm.querySelector("button[type='submit']");
+    if (submitButton) submitButton.disabled = true;
 
-    transactionData.unshift({
-        tipe: activeTransactionType,
-        tanggal: new Date().toISOString(),
-        kode: barang.kode,
-        nama: barang.nama,
-        satuan: barang.satuan,
-        jumlah: jumlah,
-        catatan: catatan
-    });
+    const masuk = activeTransactionType === "masuk";
+    const result = await db.rpc(
+        masuk ? "catat_barang_masuk" : "catat_barang_keluar",
+        masuk
+            ? { p_id: barang.kode, p_jumlah: jumlah, p_supplier: catatan }
+            : { p_id: barang.kode, p_jumlah: jumlah, p_ket: catatan }
+    );
+    if (submitButton) submitButton.disabled = false;
 
-    saveData();
-    saveTransactions();
-    renderBarang();
-    renderTransactions();
-    renderKondisi();
-    updateDashboard();
+    if (result.error) {
+        showToast(result.error.message, "error");
+        return;
+    }
+
+    await loadAllData();
     closeTransactionModal();
-    showToast(activeTransactionType === "masuk"
+    showToast(masuk
         ? "Barang masuk berhasil dicatat dan stok diperbarui."
         : "Barang keluar berhasil dicatat dan stok diperbarui.");
 });
@@ -851,7 +737,7 @@ transaksiModal.addEventListener("click", function (event) {
     if (event.target === transaksiModal) closeTransactionModal();
 });
 
-kondisiTable.addEventListener("change", function (event) {
+kondisiTable.addEventListener("change", async function (event) {
     const field = event.target;
 
     if (!field.classList.contains("condition-select") && !field.classList.contains("condition-note")) {
@@ -861,24 +747,23 @@ kondisiTable.addEventListener("change", function (event) {
     const barang = barangData[Number(field.dataset.index)];
     if (!barang) return;
 
-    if (field.classList.contains("condition-select")) {
-        barang.kondisi = field.value;
-    } else {
-        barang.catatanKondisi = field.value.trim();
+    const kondisi = field.classList.contains("condition-select") ? field.value : getKondisi(barang);
+    const catatan = field.classList.contains("condition-note") ? field.value.trim() : (barang.catatanKondisi || "");
+
+    const result = await db.from("barang").update({
+        kondisi: kondisi,
+        catatan_kondisi: catatan || null,
+        kondisi_diperbarui: new Date().toISOString()
+    }).eq("id_barang", barang.kode);
+
+    if (result.error) {
+        showToast(result.error.message, "error");
+        return;
     }
 
-    const updatedAt = new Date().toISOString();
-    barang.kondisiDiperbaruiAt = updatedAt;
-    barang.riwayatKondisi.push({
-        kondisi: getKondisi(barang),
-        catatan: barang.catatanKondisi,
-        diperbaruiAt: updatedAt
-    });
+    await loadAllData();
 
-    saveData();
-    renderKondisi();
-
-    if (getKondisi(barang) !== "Baik" && !barang.catatanKondisi) {
+    if (kondisi !== "Baik" && !catatan) {
         showToast("Kondisi tersimpan. Isi catatan masalah agar data lengkap.", "warning");
     } else {
         showToast("Kondisi dan waktu pembaruan berhasil dicatat.");
@@ -1130,7 +1015,8 @@ function isValidBackup(data) {
     return validBarang && validTransactions;
 }
 
-$("backupButton").addEventListener("click", function () {
+$("backupButton").addEventListener("click", async function () {
+    const namaFile = `backup-bengkelku-${new Date().toISOString().slice(0, 10)}.json`;
     const backup = {
         version: 1,
         exportedAt: new Date().toISOString(),
@@ -1138,18 +1024,23 @@ $("backupButton").addEventListener("click", function () {
         transaksi: transactionData
     };
 
+    const simpan = await db.from("backup_data").insert({ nama_file: namaFile, isi: backup });
+
     const file = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(file);
     const link = document.createElement("a");
-
     link.href = url;
-    link.download = `backup-bengkelku-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = namaFile;
     document.body.appendChild(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-    showToast("File backup berhasil diunduh.");
+    if (simpan.error) {
+        showToast("File backup diunduh, tetapi gagal disimpan ke database.", "warning");
+    } else {
+        showToast("Backup disimpan ke database dan file berhasil diunduh.");
+    }
 });
 
 const restoreFile = $("restoreFile");
@@ -1172,16 +1063,52 @@ restoreFile.addEventListener("change", async function () {
             return;
         }
 
-        barangData = backup.barang.map(normalizeBarang);
-        transactionData = backup.transaksi;
+        async function hapusSemua(tabel, kolom, nilai) {
+            const result = await db.from(tabel).delete().neq(kolom, nilai);
+            if (result.error) throw new Error(result.error.message);
+        }
+        await hapusSemua("barang_masuk", "id", 0);
+        await hapusSemua("barang_keluar", "id", 0);
+        await hapusSemua("barang", "id_barang", "");
 
-        saveData();
-        saveTransactions();
-        renderBarang();
-        renderTransactions();
-        renderKondisi();
-        updateDashboard();
+        const barangBaru = backup.barang.map(normalizeBarang);
+        const rows = barangBaru.map(function (b) {
+            return {
+                id_barang: b.kode.toUpperCase(),
+                nama_barang: b.nama,
+                kategori: b.kategori,
+                merek: b.merek,
+                satuan: b.satuan,
+                harga: b.harga,
+                stok_barang: b.stok,
+                kondisi: b.kondisi,
+                catatan_kondisi: b.catatanKondisi || null,
+                kondisi_diperbarui: b.kondisiDiperbaruiAt || null
+            };
+        });
+        if (rows.length) {
+            const hasil = await db.from("barang").insert(rows);
+            if (hasil.error) throw new Error(hasil.error.message);
+        }
 
+        const kodeAda = new Set(rows.map((r) => r.id_barang));
+        const masuk = backup.transaksi
+            .filter((t) => t.tipe === "masuk" && kodeAda.has(t.kode.toUpperCase()))
+            .map((t) => ({ id_barang: t.kode.toUpperCase(), jumlah_masuk: t.jumlah, supplier: t.catatan, tanggal: t.tanggal }));
+        const keluar = backup.transaksi
+            .filter((t) => t.tipe === "keluar" && kodeAda.has(t.kode.toUpperCase()))
+            .map((t) => ({ id_barang: t.kode.toUpperCase(), jumlah_keluar: t.jumlah, keterangan: t.catatan, tanggal: t.tanggal }));
+
+        if (masuk.length) {
+            const hasil = await db.from("barang_masuk").insert(masuk);
+            if (hasil.error) throw new Error(hasil.error.message);
+        }
+        if (keluar.length) {
+            const hasil = await db.from("barang_keluar").insert(keluar);
+            if (hasil.error) throw new Error(hasil.error.message);
+        }
+
+        await loadAllData();
         showToast("Data berhasil dipulihkan dari backup.");
     } catch (error) {
         showToast(error.message || "Backup gagal dipulihkan.", "error");
