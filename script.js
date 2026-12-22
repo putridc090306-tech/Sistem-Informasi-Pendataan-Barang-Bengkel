@@ -7,6 +7,8 @@ const SUPABASE_KEY = "sb_publishable_ZZFDUzcb_SYJTbmdPuAK2w_89hiCWtQ";
 const sudahDiisi = SUPABASE_URL.startsWith("https://") && !SUPABASE_KEY.startsWith("ISI_");
 const db = sudahDiisi && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
+/* Supabase butuh email: username "admin" dibaca sebagai admin@bengkelku.local */
+const DOMAIN_LOGIN = "@bengkelku.local";
 const KONDISI_VALID = ["Baik", "Rusak Ringan", "Rusak", "Bermasalah"];
 
 /* Prefix kode otomatis per kategori */
@@ -164,7 +166,7 @@ function namaAdmin() {
 
 function renderAdminSettings() {
     if (!adminUser) return;
-    settingsUsername.value = adminUser.email;
+    settingsUsername.value = adminUser.email.replace(DOMAIN_LOGIN, "");
     settingsName.value = namaAdmin();
     settingsPassword.value = "";
     resetPasswordVisibility();
@@ -175,10 +177,10 @@ function renderLoginForm() {
     $("loginTitle").textContent = "Login Admin";
     $("loginDescription").textContent = "Masuk untuk mengelola data BengkelKu.";
     $("loginSubmit").textContent = "Masuk";
-    $("loginUsernameLabel").textContent = "Email";
-    loginUsername.type = "email";
+    $("loginUsernameLabel").textContent = "Username";
+    loginUsername.type = "text";
     loginUsername.removeAttribute("maxlength");
-    loginUsername.autocomplete = "email";
+    loginUsername.autocomplete = "username";
     authNameGroup.hidden = true;
     authName.required = false;
     loginResetButton.hidden = true;
@@ -212,7 +214,9 @@ loginForm.addEventListener("submit", async function (event) {
 
     try {
         const { data, error } = await db.auth.signInWithPassword({
-            email: loginUsername.value.trim(),
+            email: loginUsername.value.includes("@")
+                ? loginUsername.value.trim()
+                : loginUsername.value.trim().toLowerCase() + DOMAIN_LOGIN,
             password: loginPassword.value
         });
         if (error) throw error;
